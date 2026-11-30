@@ -1,3 +1,4 @@
+import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 from urllib.parse import unquote
@@ -29,7 +30,9 @@ async def telegram_webhook(
     update: Update,
     x_telegram_bot_api_secret_token: Annotated[str, Header()],
 ) -> dict[str, bool]:
-    if x_telegram_bot_api_secret_token != config.BOT_WEBHOOK_SECRET:
+    if not secrets.compare_digest(
+        x_telegram_bot_api_secret_token, config.BOT_WEBHOOK_SECRET
+    ):
         logger.warning("Invalid webhook secret token")
         raise HTTPException(status_code=401, detail="Invalid secret token")
 

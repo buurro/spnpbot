@@ -16,7 +16,6 @@ dependencies = [
     "pydantic>=2.11.7",
     "pydantic-settings>=2.15.0",
     "pyyaml>=6.0",
-    "respx>=0.22.0",
     "rich>=13.9.4",
     "sentry-sdk[fastapi]>=2.66.1",
     "sqlalchemy[asyncio]>=2.0.51",
@@ -30,6 +29,7 @@ dev = [
     "pytest-asyncio>=1.1.0",
     "pytest-cov>=7.0.0",
     "pytest-mock>=3.14.1",
+    "respx>=0.23.1",
     "ruff>=0.16.2",
     "ty>=0.0.69",
 ]
