@@ -1,8 +1,6 @@
-import asyncio
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
 from .config import config
@@ -54,54 +52,6 @@ engine: AsyncEngine = create_async_engine(
 
 
 @asynccontextmanager
-async def get_session(
-    max_retries: int = 3, retry_delay: float = 0.1
-) -> AsyncGenerator[AsyncSession]:
-    """Get an async database session with automatic retry logic for connection errors.
-
-    Retries session creation if it fails due to OperationalError.
-    Note: This does not retry operations performed inside the with block -
-    the pool_pre_ping setting on the engine handles stale connections.
-
-    Args:
-        max_retries: Maximum number of retry attempts for session creation (default: 3)
-        retry_delay: Initial delay between retries in seconds (default: 0.1)
-
-    Yields:
-        AsyncSession: A SQLAlchemy async database session
-
-    Raises:
-        OperationalError: If session creation fails after all retry attempts
-    """
-    retries = 0
-
-    # Retry session creation
-    while retries <= max_retries:
-        try:
-            session = AsyncSession(engine, expire_on_commit=False)
-            # Yield the session and ensure cleanup
-            try:
-                yield session
-            finally:
-                await session.close()
-            return  # Successfully completed
-        except OperationalError as e:
-            retries += 1
-
-            if retries > max_retries:
-                logger.exception(
-                    "Database session creation failed after %d retries",
-                    max_retries,
-                )
-                raise
-
-            # Exponential backoff with async sleep
-            delay = retry_delay * (2 ** (retries - 1))
-            logger.warning(
-                "Database session creation failed (attempt %d/%d), retrying in %.2fs: %s",
-                retries,
-                max_retries,
-                delay,
-                e,
-            )
-            await asyncio.sleep(delay)
+async def get_session() -> AsyncGenerator[AsyncSession]:
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        yield session

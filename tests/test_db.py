@@ -1,11 +1,8 @@
 """Tests for database error handling."""
 
 from datetime import UTC
-from typing import Any, Never
-from unittest.mock import AsyncMock, patch
 
 import pytest
-from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.db import get_async_database_url, get_session
@@ -16,68 +13,6 @@ async def test_get_session_success() -> None:
     """Test get_session returns a valid session."""
     async with get_session() as session:
         assert session is not None
-
-
-@pytest.mark.asyncio
-async def test_get_session_retry_on_operational_error() -> None:
-    """Test get_session retries on OperationalError."""
-    from sqlalchemy.ext.asyncio import AsyncSession
-
-    call_count = 0
-
-    def mock_session_init(*args: Any, **kwargs: Any) -> AsyncSession:
-        nonlocal call_count
-        call_count += 1
-        if call_count == 1:
-            raise OperationalError("Database locked", None, Exception("DB locked"))
-        return AsyncSession(*args, **kwargs)
-
-    with patch("app.db.AsyncSession", side_effect=mock_session_init):
-        async with get_session() as session:
-            assert session is not None
-            assert call_count == 2  # First failed, second succeeded
-
-
-@pytest.mark.asyncio
-async def test_get_session_exhausts_retries() -> None:
-    """Test get_session raises error after exhausting retries."""
-
-    def always_fail(*args: Any, **kwargs: Any) -> Never:
-        raise OperationalError("Database error", None, Exception("DB error"))
-
-    with (
-        patch("app.db.AsyncSession", side_effect=always_fail),
-        pytest.raises(OperationalError, match="Database error"),
-    ):
-        async with get_session(max_retries=2, retry_delay=0.01):
-            pass
-
-
-@pytest.mark.asyncio
-async def test_get_session_exponential_backoff() -> None:
-    """Test get_session uses exponential backoff."""
-    from sqlalchemy.ext.asyncio import AsyncSession
-
-    call_count = 0
-
-    def mock_session_init(*args: Any, **kwargs: Any) -> AsyncSession:
-        nonlocal call_count
-        call_count += 1
-        if call_count <= 2:
-            raise OperationalError("Database locked", None, Exception("DB locked"))
-        return AsyncSession(*args, **kwargs)
-
-    with (
-        patch("app.db.AsyncSession", side_effect=mock_session_init),
-        patch("app.db.asyncio.sleep", new_callable=AsyncMock) as mock_sleep,
-    ):
-        async with get_session(retry_delay=0.1) as session:
-            assert session is not None
-            assert call_count == 3
-            # Check exponential backoff: 0.1, 0.2
-            assert mock_sleep.call_count == 2
-            assert mock_sleep.call_args_list[0][0][0] == 0.1
-            assert mock_sleep.call_args_list[1][0][0] == 0.2
 
 
 def test_get_async_database_url_sqlite() -> None:
@@ -144,3 +79,37 @@ async def test_large_telegram_id(test_db: AsyncEngine) -> None:
         if user:
             await session.delete(user)
             await session.commit()
+
+
+@pytest.mark.asyncio
+async def test_tokens_encrypted_at_rest(test_db: AsyncEngine) -> None:
+    from datetime import datetime
+
+    from sqlalchemy import text
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.encryption import decrypt
+    from app.models import User
+
+    async with AsyncSession(test_db) as session:
+        session.add(
+            User(
+                telegram_id=1,
+                spotify_access_token="access",
+                spotify_refresh_token="refresh",
+                spotify_expires_at=datetime.now(UTC),
+            )
+        )
+        await session.commit()
+
+    async with AsyncSession(test_db) as session:
+        row = (
+            await session.execute(
+                text("SELECT spotify_access_token, spotify_refresh_token FROM user")
+            )
+        ).one()
+        assert [decrypt(v) for v in row] == ["access", "refresh"]
+
+        user = await session.get(User, 1)
+        assert user is not None
+        assert user.spotify_access_token == "access"

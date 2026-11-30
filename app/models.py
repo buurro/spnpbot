@@ -1,16 +1,35 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import BigInteger, Column, DateTime, event
+from sqlalchemy import (
+    BigInteger,
+    Column,
+    DateTime,
+    Dialect,
+    String,
+    TypeDecorator,
+    event,
+)
 from sqlmodel import Field, SQLModel
 
 from app.encryption import decrypt, encrypt
 
 
+class EncryptedString(TypeDecorator[str]):
+    impl = String
+    cache_ok = True
+
+    def process_bind_param(self, value: str | None, dialect: Dialect) -> str | None:
+        return None if value is None else encrypt(value)
+
+    def process_result_value(self, value: str | None, dialect: Dialect) -> str | None:
+        return None if value is None else decrypt(value)
+
+
 class User(SQLModel, table=True):
     telegram_id: int = Field(primary_key=True, sa_type=BigInteger)
 
-    spotify_access_token: str
-    spotify_refresh_token: str
+    spotify_access_token: str = Field(sa_type=EncryptedString, nullable=False)
+    spotify_refresh_token: str = Field(sa_type=EncryptedString, nullable=False)
     spotify_expires_at: datetime = Field(
         sa_column=Column(DateTime(timezone=True), nullable=False)
     )
@@ -25,44 +44,8 @@ class User(SQLModel, table=True):
     )
 
 
-def _is_encrypted(value: str) -> bool:
-    """
-    Check if a value is already Fernet-encrypted.
-
-    Fernet tokens are base64-encoded and typically start with 'gAAAAA'.
-    We also check for a minimum length to avoid false positives.
-    """
-    if not value or len(value) < 40:
-        return False
-
-    # Fernet tokens start with version (0x80) which encodes to 'gA' in base64
-    # and include a timestamp, totaling to 'gAAAAA' prefix typically
-    return value.startswith("gA") and all(
-        c in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=-_"
-        for c in value
-    )
-
-
-@event.listens_for(User, "before_insert")
-@event.listens_for(User, "before_update")
-def encrypt_tokens(mapper: object, connection: object, target: User) -> None:
-    if not _is_encrypted(target.spotify_access_token):
-        target.spotify_access_token = encrypt(target.spotify_access_token)
-
-    if not _is_encrypted(target.spotify_refresh_token):
-        target.spotify_refresh_token = encrypt(target.spotify_refresh_token)
-
-
 @event.listens_for(User, "load")
-def decrypt_tokens_and_fix_timezone(target: User, context: object) -> None:
-    # Only decrypt if tokens are encrypted (loaded from DB)
-    # New objects in memory won't be encrypted yet
-    if _is_encrypted(target.spotify_access_token):
-        target.spotify_access_token = decrypt(target.spotify_access_token)
-
-    if _is_encrypted(target.spotify_refresh_token):
-        target.spotify_refresh_token = decrypt(target.spotify_refresh_token)
-
+def fix_timezone(target: User, context: object) -> None:
     # Ensure all datetime fields are treated as UTC (SQLite doesn't preserve timezone)
     if target.spotify_expires_at and target.spotify_expires_at.tzinfo is None:
         target.spotify_expires_at = target.spotify_expires_at.replace(tzinfo=UTC)
