@@ -68,6 +68,13 @@ _inline_query_cache: TTLCache[int, tuple[Track | None, Contextable | None]] = TT
 )
 
 
+def login_keyboard(user_id: int) -> InlineKeyboardMarkup:
+    url = get_login_url(create_state(str(user_id)))
+    return InlineKeyboardMarkup(
+        inline_keyboard=[[Button(text="Login with Spotify", url=url)]]
+    )
+
+
 @dp.message(Command("help"))
 async def help(message: types.Message) -> None:
     user = message.from_user
@@ -76,15 +83,10 @@ async def help(message: types.Message) -> None:
         logger.error("Received /help command from message with no user")
         return
 
-    bot_info = await bot.get_me()
-    state = create_state(str(user.id))
-    url = get_login_url(state)
-
+    bot_info = await bot.me()
     await message.answer(
         get_help_message(bot_info.username or "botname"),
-        reply_markup=InlineKeyboardMarkup(
-            inline_keyboard=[[Button(text="Login with Spotify", url=url)]]
-        ),
+        reply_markup=login_keyboard(user.id),
     )
 
 
@@ -96,14 +98,9 @@ async def start(message: types.Message) -> None:
         logger.error("Received /start command from message with no user")
         return
 
-    state = create_state(str(user.id))
-    url = get_login_url(state)
-
     await message.answer(
         "Welcome! Tap the button below to log in with your Spotify account.",
-        reply_markup=InlineKeyboardMarkup(
-            inline_keyboard=[[Button(text="Login with Spotify", url=url)]]
-        ),
+        reply_markup=login_keyboard(user.id),
     )
 
 

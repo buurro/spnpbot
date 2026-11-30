@@ -50,10 +50,10 @@ class TestOAuthFlowIntegration:
         mock_message.from_user = mocker.Mock(id=telegram_user_id)
         mock_message.answer = mocker.AsyncMock()
 
-        # Mock bot.get_me for building login URL
+        # Mock bot.me for building login URL
         mock_bot_info = mocker.MagicMock()
         mock_bot_info.username = "testbot"
-        mocker.patch.object(bot_module.bot, "get_me", return_value=mock_bot_info)
+        mocker.patch.object(bot_module.bot, "me", return_value=mock_bot_info)
 
         await bot_module.start(mock_message)
 
@@ -77,7 +77,7 @@ class TestOAuthFlowIntegration:
         mocker.patch("app.routes.get_token", return_value=mock_token)
 
         # Mock bot for sending welcome message
-        mocker.patch("app.routes.bot.get_me", return_value=mock_bot_info)
+        mocker.patch("app.routes.bot.me", return_value=mock_bot_info)
         mock_send_message = mocker.patch(
             "app.routes.bot.send_message", new_callable=AsyncMock
         )
@@ -154,7 +154,7 @@ class TestOAuthFlowIntegration:
 
         mock_bot_info = mocker.MagicMock()
         mock_bot_info.username = "testbot"
-        mocker.patch("app.routes.bot.get_me", return_value=mock_bot_info)
+        mocker.patch("app.routes.bot.me", return_value=mock_bot_info)
         mocker.patch("app.routes.bot.send_message", new_callable=AsyncMock)
 
         # Perform OAuth callback

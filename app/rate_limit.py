@@ -103,14 +103,6 @@ class RateLimiter:
 
 
 class RateLimitMiddleware(BaseMiddleware):
-    """Middleware to enforce rate limits on bot handlers.
-
-    Applies different rate limits based on update type:
-    - Commands: Low frequency (5 per 30 seconds)
-    - Inline queries: Medium frequency (10 per 5 seconds)
-    - Callback queries: Medium frequency (5 per 10 seconds)
-    """
-
     def __init__(self) -> None:
         """Initialize middleware with its own rate limiter instance."""
         super().__init__()

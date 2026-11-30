@@ -44,7 +44,7 @@ async def spotify_auth_callback(
     code: str | None = None,
     error: str | None = None,
 ) -> RedirectResponse:
-    bot_info = await bot.get_me()
+    bot_info = await bot.me()
     telegram_url = f"https://t.me/{bot_info.username}"
 
     if error:

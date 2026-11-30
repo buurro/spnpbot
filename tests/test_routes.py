@@ -121,10 +121,10 @@ def test_spotify_callback_error_scenarios(
     """Test various Spotify callback error scenarios that redirect to Telegram."""
     state = create_state("12345")
 
-    # Mock bot.get_me()
+    # Mock bot.me()
     mock_bot_info = mocker.MagicMock()
     mock_bot_info.username = "testbot"
-    mocker.patch("app.routes.bot.get_me", return_value=mock_bot_info)
+    mocker.patch("app.routes.bot.me", return_value=mock_bot_info)
 
     # Apply additional mocking if needed
     if mock_setup:
@@ -156,10 +156,10 @@ def test_spotify_callback_invalid_state_scenarios(
     """Test callback with expired or invalid state parameter."""
     from app.encryption import STATE_EXPIRATION_SECONDS, encrypt
 
-    # Mock bot.get_me()
+    # Mock bot.me()
     mock_bot_info = mocker.MagicMock()
     mock_bot_info.username = "testbot"
-    mocker.patch("app.routes.bot.get_me", return_value=mock_bot_info)
+    mocker.patch("app.routes.bot.me", return_value=mock_bot_info)
 
     # Generate the state
     if is_expired:
@@ -196,10 +196,10 @@ def test_spotify_callback_send_message_error(
     # Create valid state with timestamp
     state = create_state("12345")
 
-    # Mock bot.get_me()
+    # Mock bot.me()
     mock_bot_info = mocker.MagicMock()
     mock_bot_info.username = "testbot"
-    mocker.patch("app.routes.bot.get_me", return_value=mock_bot_info)
+    mocker.patch("app.routes.bot.me", return_value=mock_bot_info)
 
     # Mock bot.send_message() to raise exception
     mock_send_message = mocker.patch(
