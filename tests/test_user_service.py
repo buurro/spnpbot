@@ -58,8 +58,13 @@ async def test_get_user_spotify_client_cleared_tokens(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("new_refresh_token", [None, "new_refresh_token"])
 async def test_refresh_user_spotify_token(
-    test_user: User, test_db: AsyncEngine, telegram_user_id: int, mocker: MockerFixture
+    test_user: User,
+    test_db: AsyncEngine,
+    telegram_user_id: int,
+    mocker: MockerFixture,
+    new_refresh_token: str | None,
 ) -> None:
     """Test refreshing user Spotify token."""
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -69,6 +74,7 @@ async def test_refresh_user_spotify_token(
 
     mock_response = RefreshTokenResponse(
         access_token="new_access_token",
+        refresh_token=new_refresh_token,
         token_type="Bearer",
         scope="user-read-currently-playing",
         expires_in=3600,
@@ -82,6 +88,9 @@ async def test_refresh_user_spotify_token(
         user = await session.get(User, telegram_user_id)
         assert user is not None
         assert user.spotify_access_token == "new_access_token"
+        assert user.spotify_refresh_token == (
+            new_refresh_token or test_user.spotify_refresh_token
+        )
         assert user.spotify_expires_at > datetime.now(UTC)
 
 

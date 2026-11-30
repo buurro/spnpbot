@@ -1,4 +1,5 @@
 import base64
+import logging
 from json import JSONDecodeError
 from urllib.parse import urlencode
 
@@ -98,7 +99,8 @@ async def refresh_token(refresh_token: str) -> RefreshTokenResponse:
 
             error = error_response.get("error")
             description = error_response.get("error_description")
-            logger.error("Failed to refresh token: %s (%s)", error, description)
+            level = logging.WARNING if error == "invalid_grant" else logging.ERROR
+            logger.log(level, "Failed to refresh token: %s (%s)", error, description)
 
             # Match on `error`, not `error_description`: Spotify changes the
             # free-text wording without notice ("Refresh token expired" showed
