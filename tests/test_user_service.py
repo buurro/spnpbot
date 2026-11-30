@@ -259,6 +259,7 @@ async def test_get_playback_data_nothing_playing(
 
     assert result_track is None
     assert result_context is None
+    mock_client.__aexit__.assert_awaited_once()
 
 
 @pytest.mark.asyncio

@@ -165,7 +165,7 @@ async def test_queue_callback(
     mock_callback_query.data = "queue;track123"
 
     # Mock spotify client
-    mock_client = mocker.Mock()
+    mock_client = mocker.MagicMock()
     mock_client.add_to_queue = AsyncMock(return_value=True)
     mocker.patch("app.user_service.get_user_spotify_client", return_value=mock_client)
 
@@ -215,7 +215,7 @@ async def test_queue_callback_token_expired(
             raise SpotifyTokenExpiredError()
         return True
 
-    mock_client = mocker.Mock()
+    mock_client = mocker.MagicMock()
     mock_client.add_to_queue = mock_add_to_queue
     mocker.patch("app.user_service.get_user_spotify_client", return_value=mock_client)
     mock_refresh = mocker.patch("app.user_service.refresh_user_spotify_token")
@@ -358,7 +358,7 @@ async def test_queue_callback_api_errors(
 
     mock_callback_query.data = "queue;track123"
 
-    mock_client = mocker.Mock()
+    mock_client = mocker.MagicMock()
     mock_client.add_to_queue = AsyncMock(
         side_effect=SpotifyApiError(error_message, status_code)
     )
@@ -380,7 +380,7 @@ async def test_queue_callback_unexpected_exception(
 
     mock_callback_query.data = "queue;track123"
 
-    mock_client = mocker.Mock()
+    mock_client = mocker.MagicMock()
     mock_client.add_to_queue = AsyncMock(side_effect=RuntimeError("Unexpected error"))
     mocker.patch("app.user_service.get_user_spotify_client", return_value=mock_client)
 
@@ -481,7 +481,7 @@ async def test_queue_callback_token_errors(
 
     mock_callback_query.data = "queue;track123"
 
-    mock_client = mocker.Mock()
+    mock_client = mocker.MagicMock()
     mock_client.add_to_queue = AsyncMock(side_effect=SpotifyInvalidRefreshTokenError())
     mocker.patch("app.user_service.get_user_spotify_client", return_value=mock_client)
 
