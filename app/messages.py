@@ -26,8 +26,9 @@ def get_help_message(bot_username: str) -> str:
         Others can add the shared track to their queue by tapping the 'Add to queue' button.
 
         <b>Commands:</b>
+        /start - Log in with Spotify
         /help - Show this help message
-        /logout - Disconnect your Spotify account"
+        /logout - Disconnect your Spotify account
         """
     )
 
