@@ -91,24 +91,25 @@ async def get_playback_data(user_id: int) -> tuple[Track | None, Contextable | N
         logger.warning("No Spotify client for user %d", user_id)
         raise UserNotLoggedInError()
 
-    status = await spotify_client.get_currently_playing()
+    async with spotify_client:
+        status = await spotify_client.get_currently_playing()
 
-    if not status or not status.track:
-        logger.debug(
-            "No track currently playing for user %d, using recently played", user_id
-        )
-        recently_played = await spotify_client.get_recently_played(limit=1)
-        if not recently_played or not recently_played.items:
-            logger.info("No recently played tracks for user %d", user_id)
-            return None, None
+        if not status or not status.track:
+            logger.debug(
+                "No track currently playing for user %d, using recently played", user_id
+            )
+            recently_played = await spotify_client.get_recently_played(limit=1)
+            if not recently_played or not recently_played.items:
+                logger.info("No recently played tracks for user %d", user_id)
+                return None, None
 
-        status = recently_played.items[0]
+            status = recently_played.items[0]
 
-    context = None
-    if status.context:
-        context = await spotify_client.get_context_details(status.context)
+        context = None
+        if status.context:
+            context = await spotify_client.get_context_details(status.context)
 
-    return status.track, context
+        return status.track, context
 
 
 @with_token_refresh
@@ -118,7 +119,8 @@ async def add_track_to_queue(user_id: int, track_id: str) -> bool:
         logger.warning("No Spotify client for user %d", user_id)
         raise UserNotLoggedInError()
 
-    await spotify_client.add_to_queue(track_id)
+    async with spotify_client:
+        await spotify_client.add_to_queue(track_id)
     logger.info("Added track %s to queue for user %d", track_id, user_id)
     return True
 
