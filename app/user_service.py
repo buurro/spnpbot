@@ -1,6 +1,6 @@
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
-from typing import overload
+from typing import Concatenate
 
 from app.logger import get_logger
 from app.spotify.api import SpotifyClient
@@ -21,64 +21,16 @@ class UserNotLoggedInError(Exception):
     """Raised when a user is not logged in with Spotify."""
 
 
-# Overload for tuple return types (needed for ty type checker)
-@overload
-def with_token_refresh[T1, T2](
-    func: Callable[..., Awaitable[tuple[T1, T2]]],
-) -> Callable[..., Awaitable[tuple[T1, T2]]]: ...
-
-
-# Generic fallback for other return types
-@overload
-def with_token_refresh[T](
-    func: Callable[..., Awaitable[T]],
-) -> Callable[..., Awaitable[T]]: ...
-
-
-def with_token_refresh[T](
-    func: Callable[..., Awaitable[T]],
-) -> Callable[..., Awaitable[T]]:
-    """Decorator that automatically refreshes Spotify token on expiration and retries.
-
-    The decorated function must be async and take a user_id parameter (int).
-    If a SpotifyTokenExpiredError is raised, the token will be refreshed
-    and the function will be retried once.
-
-    If the refresh token is rejected (SpotifyInvalidRefreshTokenError), the
-    user's tokens are cleared and the exception is propagated to notify the
-    caller that re-authentication is needed.
-
-    Args:
-        func: The async function to decorate
-
-    Returns:
-        The decorated function with automatic token refresh
-    """
-
-    async def wrapper(*args: object, **kwargs: object) -> T:
+def with_token_refresh[**P, T](
+    func: Callable[Concatenate[int, P], Awaitable[T]],
+) -> Callable[Concatenate[int, P], Awaitable[T]]:
+    async def wrapper(user_id: int, *args: P.args, **kwargs: P.kwargs) -> T:
         try:
-            return await func(*args, **kwargs)
+            return await func(user_id, *args, **kwargs)
         except SpotifyTokenExpiredError:
-            # Extract user_id from args or kwargs
-            user_id = kwargs.get("user_id") or (args[0] if args else None)
-            if user_id is None:
-                raise ValueError(
-                    "with_token_refresh decorator requires user_id parameter"
-                )
-
-            if not isinstance(user_id, int):
-                raise TypeError(
-                    f"with_token_refresh decorator expects user_id to be int, got {type(user_id)}"
-                )
             logger.info("Spotify token expired for user %d, refreshing", user_id)
-
-            # SpotifyInvalidRefreshTokenError propagates to the caller: the
-            # token cannot be refreshed and the user needs to re-authenticate
-            # (already logged in refresh_user_spotify_token)
             await refresh_user_spotify_token(user_id)
-
-            # Retry once after refresh
-            return await func(*args, **kwargs)
+            return await func(user_id, *args, **kwargs)
 
     return wrapper
 

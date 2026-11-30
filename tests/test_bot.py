@@ -230,12 +230,12 @@ async def test_queue_callback_token_expired(
 @pytest.mark.asyncio
 async def test_help(mock_message: MockType, mocker: MockerFixture) -> None:
     """Test /help command shows inline mode instructions."""
-    # Mock bot.get_me()
+    # Mock bot.me()
     from aiogram.types import User as TelegramUser
 
     mock_user = mocker.Mock(spec=TelegramUser)
     mock_user.username = "test_bot"
-    mocker.patch.object(bot.bot, "get_me", return_value=mock_user)
+    mocker.patch.object(bot.bot, "me", return_value=mock_user)
 
     await bot.help(mock_message)
 
