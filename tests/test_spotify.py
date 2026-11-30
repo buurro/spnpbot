@@ -632,7 +632,9 @@ async def test_refresh_token_invalid_json_response() -> None:
         "some wording nobody has seen yet",
     ],
 )
-async def test_refresh_token_invalid_grant(error_description: str) -> None:
+async def test_refresh_token_invalid_grant(
+    error_description: str, caplog: pytest.LogCaptureFixture
+) -> None:
     """Every invalid_grant is reported as an invalid refresh token."""
     respx.mock.post("https://accounts.spotify.com/api/token").mock(
         return_value=Response(
@@ -643,6 +645,10 @@ async def test_refresh_token_invalid_grant(error_description: str) -> None:
 
     with pytest.raises(SpotifyInvalidRefreshTokenError):
         await refresh_token("test_refresh_token")
+
+    assert [r.levelname for r in caplog.records if r.name == "app.spotify.auth"] == [
+        "WARNING"
+    ]
 
 
 @pytest.mark.asyncio

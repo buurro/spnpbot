@@ -77,6 +77,8 @@ async def refresh_user_spotify_token(telegram_id: int) -> None:
             raise
 
         user.spotify_access_token = response.access_token
+        if response.refresh_token:
+            user.spotify_refresh_token = response.refresh_token
         user.spotify_expires_at = datetime.now(UTC) + timedelta(
             seconds=response.expires_in
         )
