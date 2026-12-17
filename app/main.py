@@ -33,7 +33,6 @@ if config.SENTRY_DSN:
     sentry_sdk.init(
         dsn=config.SENTRY_DSN,
         environment=config.ENVIRONMENT,
-        enable_logs=True,
         traces_sample_rate=0.1,
     )
     logger.info("Sentry initialized with environment: %s", config.ENVIRONMENT)
